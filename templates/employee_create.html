@@ -1,0 +1,189 @@
+
+
+
+{% extends 'base.html' %}
+{% block content %}
+<div class="card">
+  <h2>Create Employee</h2>
+
+  <label for="form-select">Select Form Template:</label>
+  <select id="form-select"></select>
+
+  <div id="form-area" style="margin-top: 20px;"></div>
+
+  <button id="submit-employee" class="btn" style="margin-top: 20px;">Submit</button>
+</div>
+
+<style>
+  /* Container Card Styling */
+  .card {
+    max-width: 700px;
+    margin: 30px auto;
+    background: #fff;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  /* Headings */
+  .card h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #333;
+  }
+
+  /* Labels & Inputs */
+  label {
+    font-weight: 600;
+    display: block;
+    margin-top: 15px;
+    color: #444;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+
+  textarea {
+    min-height: 80px;
+  }
+
+  /* Fieldset sections */
+  fieldset {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 15px;
+    margin-top: 20px;
+  }
+
+  legend {
+    padding: 0 10px;
+    font-weight: 600;
+    color: #555;
+  }
+
+  /* Buttons */
+  .btn {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    background-color: #45a049;
+  }
+
+  /* Text Center Utility */
+  .text-center {
+    text-align: center;
+    color: #777;
+  }
+</style>
+
+<script>
+  // Load available forms into the dropdown
+  async function loadForms() {
+    const r = await apiFetch('/api/forms/');
+    if (!r.ok) return alert('Could not load forms');
+
+    const sel = document.getElementById('form-select');
+    sel.innerHTML = '';
+
+    if (r.body.length === 0) {
+      sel.innerHTML = '<option disabled>No forms available</option>';
+      document.getElementById('form-area').innerHTML =
+        '<p class="text-center">No form templates found. Please create one first.</p>';
+      return;
+    }
+
+    r.body.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = f.name;
+      sel.appendChild(opt);
+    });
+
+    // Load the first form by default
+    renderForm(r.body[0]);
+  }
+
+  // On form selection change, load schema
+  document.getElementById('form-select').addEventListener('change', async (e) => {
+    const id = e.target.value;
+    const r = await apiFetch(`/api/forms/${id}/`);
+    if (!r.ok) return alert('Could not load form');
+    renderForm(r.body);
+  });
+
+  // Render the selected form schema dynamically
+  function renderForm(form) {
+    currentSchema = form;
+    const area = document.getElementById('form-area');
+    area.innerHTML = '';
+
+    form.schema.sections.forEach(section => {
+      const secDiv = document.createElement('fieldset');
+      secDiv.innerHTML = `<legend>${section.label}</legend>`;
+
+      section.fields.forEach(f => {
+        const wrapper = document.createElement('div');
+        let inputHtml = '';
+        const name = f.key;
+        const requiredAttr = f.required ? 'required' : '';
+
+        if (f.type === 'textarea') {
+          inputHtml = `<label>${f.label}</label><br>
+                       <textarea name="${name}" ${requiredAttr}></textarea>`;
+        } else if (f.type === 'select') {
+          inputHtml = `<label>${f.label}</label><br>
+                       <select name="${name}" ${requiredAttr}>
+                         ${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}
+                       </select>`;
+        } else {
+          inputHtml = `<label>${f.label}</label><br>
+                       <input name="${name}" type="${f.type === 'number' ? 'number' : f.type}" ${requiredAttr}>`;
+        }
+        wrapper.innerHTML = inputHtml;
+        secDiv.appendChild(wrapper);
+      });
+
+      area.appendChild(secDiv);
+    });
+  }
+
+  // Submit new employee
+  document.getElementById('submit-employee').addEventListener('click', async () => {
+    if (!currentSchema) return alert('Choose a form first');
+
+    const inputs = document.querySelectorAll('#form-area [name]');
+    const data = {};
+    inputs.forEach(i => data[i.name] = i.value);
+
+    const payload = { form_id: currentSchema.id, data };
+    const r = await apiFetch('/api/employees/', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+
+    if (r.ok) {
+      alert('Employee created successfully');
+      window.location.href = '/templates/employee_list/'; // UI route
+    } else {
+      alert(JSON.stringify(r.body));
+    }
+  });
+
+  let currentSchema = null;
+  loadForms();
+</script>
+{% endblock %}

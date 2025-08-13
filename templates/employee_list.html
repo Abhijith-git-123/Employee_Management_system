@@ -1,0 +1,167 @@
+
+
+
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  /* Card container */
+  .card {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    max-width: 900px;
+    margin: 30px auto;
+    font-family: Arial, sans-serif;
+  }
+
+  .card h2 {
+    margin-bottom: 20px;
+    text-align: center;
+    color: #333;
+  }
+
+  /* Inputs & buttons */
+  .input {
+    padding: 8px 10px;
+    margin-right: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  .btn {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #007bff;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .btn:hover {
+    background: #0056b3;
+  }
+
+  .btn-secondary {
+    background: #6c757d;
+  }
+
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+
+  .btn-danger {
+    background: #dc3545;
+  }
+
+  .btn-danger:hover {
+    background: #a71d2a;
+  }
+
+  /* Table styling */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+
+  .table th, .table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .table th {
+    background: #0752f4;
+    font-weight: bold;
+  }
+
+  .table tr:nth-child(even) {
+    background: #f9f9f9;
+  }
+
+  .table tr:hover {
+    background: #f1f1f1;
+  }
+
+  /* No employees row */
+  td[colspan="4"] {
+    color: #666;
+    font-style: italic;
+  }
+</style>
+
+<div class="card">
+  <h2>Employees</h2>
+
+  <div style="margin-bottom: 15px;">
+    <input id="search-key" placeholder="Field key (e.g. first_name)" class="input">
+    <input id="search-value" placeholder="Value" class="input">
+    <button id="search-button" class="btn">Search</button>
+    <button onclick="loadEmployees()" class="btn btn-secondary">Reset</button>
+  </div>
+
+  <table id="employee-table" class="table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Form</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+async function loadEmployees(params = '') {
+  const r = await apiFetch('/api/employees/' + params);
+  const tbody = document.querySelector('#employee-table tbody');
+  tbody.innerHTML = '';
+
+  if (!r.ok || !Array.isArray(r.body) || r.body.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No employees found</td></tr>`;
+    return;
+  }
+
+  r.body.forEach(e => {
+    const name = (e.data && e.data.first_name) ? e.data.first_name : 'N/A';
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${e.id}</td>
+      <td>${name}</td>
+      <td>${e.form_name || ''}</td>
+      <td>
+        <button onclick="deleteEmployee(${e.id})" class="btn btn-danger">Delete</button>
+      </td>`;
+    tbody.appendChild(row);
+  });
+}
+
+async function deleteEmployee(id) {
+  if (!confirm('Are you sure you want to delete this employee?')) return;
+  const r = await apiFetch('/api/employees/' + id + '/', { method: 'DELETE' });
+  if (r.ok) {
+    alert('Employee deleted');
+    loadEmployees();
+  } else {
+    alert('Delete failed: ' + JSON.stringify(r.body));
+  }
+}
+
+document.getElementById('search-button').addEventListener('click', () => {
+  const key = document.getElementById('search-key').value.trim();
+  const value = document.getElementById('search-value').value.trim();
+  if (!key || !value) {
+    loadEmployees();
+  } else {
+    loadEmployees(`?filter__${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  }
+});
+
+loadEmployees();
+</script>
+{% endblock %}

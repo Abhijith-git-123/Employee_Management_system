@@ -1,0 +1,25 @@
+
+{% load static %}
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>EMS</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+ <nav>
+   <a href="{% url 'home' %}" style="color: black">Home</a> |
+   <a href="{% url 'form-builder' %}" style="color: black">Form Builder</a> |
+   <a href="{% url 'employee_create_page' %}" style="color: black">Create Employee</a> |
+   <a href="{% url 'employees' %}" style="color: black">Employees</a> |
+   <a href="{% url 'login-page' %}" style="color: black">Login</a>
+</nav>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+
+
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  /* Page container */
+  .card {
+    background: #fff;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    max-width: 900px;
+    margin: 20px auto;
+    font-family: Arial, sans-serif;
+  }
+
+  h2 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 20px;
+  }
+
+  /* Input styles */
+  .input {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    width: calc(100% - 150px);
+    margin-right: 10px;
+    font-size: 14px;
+  }
+
+  /* Buttons */
+  .btn {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.3s ease;
+  }
+
+  .btn:hover {
+    background-color: #2980b9;
+  }
+
+  .btn-danger {
+    background-color: #e74c3c;
+  }
+
+  .btn-danger:hover {
+    background-color: #c0392b;
+  }
+
+  .btn-secondary {
+    background-color: #95a5a6;
+  }
+
+  .btn-secondary:hover {
+    background-color: #7f8c8d;
+  }
+
+  .btn-small {
+    font-size: 12px;
+    padding: 4px 8px;
+    margin-left: 5px;
+  }
+
+  /* Section styling */
+  .section {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 12px;
+    background-color: #fafafa;
+    margin-bottom: 15px;
+  }
+
+  .section h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #2c3e50;
+    font-size: 18px;
+  }
+
+  /* Field list */
+  #sections p {
+    font-style: italic;
+    color: gray;
+  }
+
+  #fields div {
+    background: #fff;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    margin: 5px 0;
+  }
+
+  /* Save button alignment */
+  #save-form {
+    display: block;
+    margin: 0 auto;
+  }
+</style>
+
+<div class="card">
+  <h2>🛠 Form Builder</h2>
+
+  <div style="margin-bottom: 10px; display: flex; align-items: center;">
+    <input id="form-name" placeholder="Enter form name..." class="input">
+    <button id="add-section" class="btn">+ Add Section</button>
+  </div>
+
+  <div id="sections"></div>
+
+  <div style="margin-top: 20px;">
+    <button id="save-form" class="btn btn-primary">💾 Save Form</button>
+  </div>
+</div>
+
+<script>
+let formSchema = { sections: [] };
+
+function render() {
+  const el = document.getElementById('sections');
+  el.innerHTML = '';
+
+  if (formSchema.sections.length === 0) {
+    el.innerHTML = `<p>No sections yet. Click "Add Section" to start.</p>`;
+    return;
+  }
+
+  formSchema.sections.forEach((sec, sidx) => {
+    const secDiv = document.createElement('div');
+    secDiv.className = 'section';
+    secDiv.innerHTML = `
+      <h3>${sec.label}
+        <button class="btn btn-danger btn-small" onclick="removeSection(${sidx})">Remove</button>
+      </h3>
+      <div id="fields-${sidx}"></div>
+      <button class="btn btn-secondary btn-small" onclick="addField(${sidx})">+ Add Field</button>
+    `;
+
+    el.appendChild(secDiv);
+
+    const fieldsEl = secDiv.querySelector(`#fields-${sidx}`);
+    if (sec.fields.length === 0) {
+      fieldsEl.innerHTML = `<p>No fields yet.</p>`;
+    } else {
+      sec.fields.forEach((f, fidx) => {
+        const row = document.createElement('div');
+        row.innerHTML = `
+          ${f.label} (${f.type}) ${f.required ? '<b style="color:red;">*</b>' : ''}
+          <button class="btn btn-small" onclick="editField(${sidx},${fidx})">Edit</button>
+          <button class="btn btn-danger btn-small" onclick="removeField(${sidx},${fidx})">Delete</button>
+        `;
+        fieldsEl.appendChild(row);
+      });
+    }
+  });
+}
+
+document.getElementById('add-section').addEventListener('click', () => {
+  const name = prompt('Section label:');
+  if (!name) return;
+  formSchema.sections.push({ id: Date.now(), label: name, fields: [] });
+  render();
+});
+
+function addField(secIdx) {
+  const label = prompt('Field label:');
+  if (!label) return;
+
+  const type = prompt('Field type (text, number, date, email, textarea, select):', 'text');
+  const key = label.toLowerCase().replace(/\s+/g, '_');
+
+  if (formSchema.sections[secIdx].fields.some(f => f.key === key)) {
+    alert('A field with this key already exists in this section.');
+    return;
+  }
+
+  const required = confirm('Required? OK = yes');
+  const field = { key, label, type, required };
+
+  if (type === 'select') {
+    const raw = prompt('Comma separated options (option1,option2):');
+    field.options = raw ? raw.split(',').map(s => s.trim()) : [];
+  }
+
+  formSchema.sections[secIdx].fields.push(field);
+  render();
+}
+
+function editField(sidx, fidx) {
+  const f = formSchema.sections[sidx].fields[fidx];
+  const label = prompt('Field label:', f.label);
+  if (!label) return;
+
+  const type = prompt('Field type (text, number, date, email, textarea, select):', f.type);
+  const required = confirm('Required? OK = yes');
+
+  f.label = label;
+  f.type = type;
+  f.required = required;
+
+  if (type === 'select') {
+    const raw = prompt('Comma separated options (option1,option2):', f.options ? f.options.join(',') : '');
+    f.options = raw ? raw.split(',').map(s => s.trim()) : [];
+  }
+  render();
+}
+
+function removeField(sidx, fidx) {
+  formSchema.sections[sidx].fields.splice(fidx, 1);
+  render();
+}
+
+function removeSection(sidx) {
+  if (!confirm('Remove section?')) return;
+  formSchema.sections.splice(sidx, 1);
+  render();
+}
+
+document.getElementById('save-form').addEventListener('click', async () => {
+  const name = document.getElementById('form-name').value.trim();
+  if (!name) return alert('Form name is required.');
+  if (formSchema.sections.length === 0) return alert('Add at least one section.');
+  if (formSchema.sections.some(s => s.fields.length === 0)) return alert('Each section must have at least one field.');
+
+  const payload = { name, schema: formSchema };
+  const r = await apiFetch('/api/forms/', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+
+  if (r.ok) {
+    alert('Form saved!');
+    window.location.href = '/templates/form_list/';
+  } else {
+    alert(JSON.stringify(r.body));
+  }
+});
+
+render();
+
+if (!localStorage.getItem('access')) {
+    window.location.href = "{% url 'login-page' %}";
+}
+
+
+
+
+
+
+
+</script>
+{% endblock %}
